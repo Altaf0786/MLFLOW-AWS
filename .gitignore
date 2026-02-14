@@ -1,0 +1,53 @@
+# --- Python & MLflow ---
+.venv/
+venv/
+ENV/
+bin/
+lib/
+include/
+share/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# MLflow local outputs (if running locally)
+mlruns/
+outputs/
+mlartifacts/
+
+# --- Terraform ---
+# Local terraform directory
+.terraform/
+
+# Terraform state files
+*.tfstate
+*.tfstate.*
+
+# Terraform variables (where secrets like access keys live)
+*.tfvars
+*.tfvars.json
+
+# Terraform crash logs and overrides
+*.tfplan
+.terraform.lock.hcl
+override.tf
+override.tf.json
+
+# --- Security & Keys ---
+# SSH Keys (Crucial: never push these to GitHub)
+mlflow-key
+mlflow-key.pub
+*.pem
+
+# Environment variables
+.env
+
+# --- macOS Specific ---
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# --- Project Specific ---
+connection_test.txt

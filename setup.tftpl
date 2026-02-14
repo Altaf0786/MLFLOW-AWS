@@ -1,0 +1,47 @@
+#!/bin/bash
+# 1. Update and install python/pip
+sudo dnf update -y
+sudo dnf install python3-pip -y
+
+# 2. Install MLflow and dependencies globally
+# Added --upgrade to ensure we have the latest stability fixes
+sudo pip3 install --upgrade mlflow boto3 psycopg2-binary --ignore-installed
+
+# 3. Create Systemd service for "Always On" persistence
+cat <<EOT | sudo tee /etc/systemd/system/mlflow.service
+[Unit]
+Description=MLflow Tracking Server
+After=network.target
+
+[Service]
+User=ec2-user
+# --- CRITICAL FIXES ---
+# 1. Set the region so MLflow can find the S3 bucket
+Environment=AWS_DEFAULT_REGION=us-east-1
+# 2. Wrap URIs in single quotes to handle special characters (like '!') in passwords
+# 3. Added gunicorn-opts with timeout and threads for better UI performance
+ExecStart=/usr/local/bin/mlflow server \\
+    --backend-store-uri 'postgresql://${db_user}:${db_password}@${db_endpoint}/${db_name}' \\
+    --default-artifact-root 's3://${s3_bucket}' \\
+    --gunicorn-opts "--timeout 120 --threads 2" \\
+    --host 0.0.0.0 \\
+    --port 5000
+
+# --- PERSISTENCE SETTINGS ---
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=0
+
+[Install]
+WantedBy=multi-user.target
+EOT
+
+# 4. Final Activation
+sudo systemctl daemon-reload
+sudo systemctl enable mlflow
+sudo systemctl start mlflow
+
+# 5. One-time Manual DB Upgrade (to prevent the "Blank UI" issue)
+# This ensures the tables are ready before the first user hits the page
+export AWS_DEFAULT_REGION=us-east-1
+/usr/local/bin/mlflow db upgrade 'postgresql://${db_user}:${db_password}@${db_endpoint}/${db_name}'
